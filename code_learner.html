@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Language Learning Flashcards</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    /* Heading */
+    h1 {
+      font-size: 42px;
+      color: #58a6ff;
+      text-align: center;
+      margin: 30px 0 20px 0;
+    }
+
+    /* Language selector */
+    .lang-label {
+      font-size: 18px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    #lang {
+      margin-bottom: 30px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #e6edf3;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Card */
+    #card-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      width: 600px;
+      height: 350px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.8s;
+      transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      padding: 20px;
+      text-align: center;
+      backface-visibility: hidden;
+      color: #e6edf3;
+      background: #0d1117;
+      border: 2px solid #58a6ff;
+      box-shadow: 0 0 15px rgba(88,166,255,0.4);
+      animation: stronger-glow 3s infinite alternate;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+      color: #58a6ff;
+    }
+    @keyframes stronger-glow {
+      from { box-shadow: 0 0 10px rgba(88,166,255,0.4); }
+      to { box-shadow: 0 0 25px rgba(88,166,255,0.6); }
+    }
+
+    /* Buttons */
+    #actions {
+      display: flex;
+      gap: 20px;
+      margin: 20px 0 70px 0;
+    }
+    button {
+      padding: 12px 26px;
+      border: none;
+      border-radius: 10px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+      position: relative;
+    }
+    /* Shuffle hover glow edges */
+    #shuffle-btn:hover {
+      box-shadow: inset 10px 0 20px -10px #58a6ff,
+                  inset -10px 0 20px -10px #58a6ff;
+    }
+    /* Mark as done green flash */
+    #done-btn:active {
+      background: #238636;
+      border-color: #2ea043;
+      transition: background 0.2s ease;
+    }
+
+    /* Progress Bar */
+    .progress-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 20px;
+      box-sizing: border-box;
+      background: #161b22;
+    }
+    .progress-text {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 10px;
+      background: #30363d;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1f6feb, #58a6ff);
+      transition: width 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- Heading -->
+  <h1>Language Learning Flashcards</h1>
+
+  <!-- Language dropdown -->
+  <div class="lang-label">Choose your language</div>
+  <select id="lang" onchange="changeLanguage()">
+    <option>Python</option>
+    <option>C++</option>
+    <option>Java</option>
+    <option>Html</option>
+  </select>
+
+  <!-- Cue card -->
+  <div id="card-container"></div>
+
+  <!-- Buttons -->
+  <div id="actions">
+    <button id="shuffle-btn" onclick="shuffleCards()">Shuffle</button>
+    <button id="done-btn" onclick="markDone()">Mark as done</button>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-container">
+    <div id="progress-text" class="progress-text">Card 1 / 10</div>
+    <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+  </div>
+
+  <!-- Book flip sound -->
+  <audio id="flip-sound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c2f32e5d7f.mp3?filename=book-flip-180398.mp3"></audio>
+
+  <script>
+    const flashcards = {
+      Python: [
+        ["Print Hello", "print('Hello')"],
+        ["If-Else", "x=5\\nif x>3:\\n    print('Yes')\\nelse:\\n    print('No')"],
+        ["For Loop", "for i in range(3):\\n    print(i)"],
+        ["While Loop", "i=0\\nwhile i<3:\\n    print(i)\\n    i+=1"],
+        ["Nested Loop", "for i in range(2):\\n    for j in range(2):\\n        print(i,j)"],
+        ["List", "nums=[1,2,3]\\nprint(nums)"],
+        ["Function", "def greet():\\n    print('Hi')\\ngreet()"],
+        ["With Open", "with open('file.txt') as f:\\n    print(f.read())"],
+        ["Dictionary", "d={'a':1,'b':2}\\nprint(d['a'])"],
+        ["Class", "class Dog:\\n    def bark(self):\\n        print('Woof')\\nDog().bark()"]
+      ],
+      "C++": [
+        ["Print Hello", "#include<iostream>\\nusing namespace std;\\nint main(){\\n cout<<\"Hello\";\\n}"],
+        ["If-Else", "int x=5;\\nif(x>3){cout<<\"Yes\";}\\nelse{cout<<\"No\";}"],
+        ["For Loop", "for(int i=0;i<3;i++){\\n cout<<i;\\n}"],
+        ["While Loop", "int i=0;\\nwhile(i<3){\\n cout<<i;\\n i++;}"],
+        ["Nested Loop", "for(int i=0;i<2;i++){\\n for(int j=0;j<2;j++){\\n cout<<i<<j;}}"],
+        ["Array", "int arr[3]={1,2,3};\\ncout<<arr[0];"],
+        ["Function", "void greet(){cout<<\"Hi\";}\\nint main(){greet();}"],
+        ["File I/O", "#include<fstream>\\nifstream f(\"file.txt\");\\nstring s;\\nf>>s; cout<<s;"],
+        ["Map", "#include<map>\\nmap<char,int> m;\\nm['a']=1;\\ncout<<m['a'];"],
+        ["Class", "class Dog{public:void bark(){cout<<\"Woof\";}};\\nint main(){Dog d; d.bark();}"]
+      ],
+      Java: [
+        ["Print Hello", "System.out.println(\"Hello\");"],
+        ["If-Else", "int x=5;\\nif(x>3){\\n System.out.println(\"Yes\");\\n}else{\\n System.out.println(\"No\");}"],
+        ["For Loop", "for(int i=0;i<3;i++){\\n System.out.println(i);\\n}"],
+        ["While Loop", "int i=0;\\nwhile(i<3){\\n System.out.println(i);\\n i++;}"],
+        ["Nested Loop", "for(int i=0;i<2;i++){\\n for(int j=0;j<2;j++){\\n System.out.println(i+\",\"+j);\\n}}"],
+        ["Array", "int[] arr={1,2,3};\\nSystem.out.println(arr[0]);"],
+        ["Function", "static void greet(){\\n System.out.println(\"Hi\");}\\npublic static void main(String[]a){greet();}"],
+        ["File I/O", "import java.io.*;\\nBufferedReader br=new BufferedReader(new FileReader(\"file.txt\"));\\nSystem.out.println(br.readLine());"],
+        ["HashMap", "HashMap<String,Integer> m=new HashMap<>();\\nm.put(\"a\",1);\\nSystem.out.println(m.get(\"a\"));"],
+        ["Class", "class Dog{void bark(){System.out.println(\"Woof\");}}\\nnew Dog().bark();"]
+      ],
+      Html: [
+        ["Heading", "<h1>Hello</h1>"],
+        ["Paragraph", "<p>This is text</p>"],
+        ["Link", "<a href='https://example.com'>Click</a>"],
+        ["Image", "<img src='img.png' alt='pic'>"],
+        ["List", "<ul><li>One</li><li>Two</li></ul>"],
+        ["Table", "<table><tr><td>Cell</td></tr></table>"],
+        ["Form", "<form><input type='text'></form>"],
+        ["Button", "<button>Click</button>"],
+        ["Div", "<div>Block</div>"],
+        ["Span", "<span>Inline</span>"]
+      ]
+    };
+
+    let currentLang = "Python";
+    let currentIndex = 0;
+    const flipSound = document.getElementById("flip-sound");
+    const container = document.getElementById("card-container");
+
+    function renderCard() {
+      container.innerHTML = "";
+      const [front, back] = flashcards[currentLang][currentIndex];
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="card-front">${front}</div>
+          <div class="card-back">${back}</div>
+        </div>`;
+      card.addEventListener("click", () => {
+        card.classList.toggle("flipped");
+        // sync sound with flip animation
+        setTimeout(() => {
+          flipSound.currentTime = 0;
+          flipSound.play();
+        }, 200); 
+      });
+      container.appendChild(card);
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = flashcards[currentLang].length;
+      document.getElementById("progress-text").textContent = `Card ${currentIndex+1} / ${total}`;
+      document.getElementById("progress-fill").style.width = `${((currentIndex+1)/total)*100}%`;
+    }
+
+    function shuffleCards() {
+      flashcards[currentLang] = flashcards[currentLang].sort(() => Math.random() - 0.5);
+      currentIndex = 0;
+      renderCard();
+    }
+
+    function markDone() {
+      currentIndex = (currentIndex + 1) % flashcards[currentLang].length;
+      renderCard();
+    }
+
+    function changeLanguage() {
+      currentLang = document.getElementById("lang").value;
+      currentIndex = 0;
+      renderCard();
+    }
+
+    renderCard();
+  </script>
+</body>
+</html>
